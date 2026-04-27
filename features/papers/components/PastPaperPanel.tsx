@@ -87,31 +87,31 @@ export const PastPaperPanel = ({ onSendToChat }: PastPaperPanelProps) => {
       </div>
 
       <input
-        className="w-full rounded-2xl border border-white/70 bg-white/70 px-3 py-2 text-xs text-foreground/80 outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/30"
+        className="w-full glass-input px-3 py-2 text-xs text-foreground/80 outline-none"
         placeholder="Search by year, topic, or title"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
 
       <div className="flex h-full flex-col gap-3">
-        <div className="rounded-2xl border border-white/70 bg-white/60 p-3 text-xs text-foreground/70">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-foreground/50">
+        <div className="glass-card-subtle p-3 text-xs text-foreground/70">
+          <p className="text-[9px] font-bold uppercase tracking-wider text-foreground/40">
             Active Paper
           </p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
+          <p className="mt-0.5 text-sm font-semibold text-foreground">
             {paperMeta || "Select a paper"}
           </p>
           <div className="mt-3">
             <button
               type="button"
               onClick={() => setPaperPickerOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between rounded-2xl border border-white/70 bg-white/70 px-3 py-2 text-xs font-semibold text-foreground/80 transition-spring hover:border-blue-400/60"
+              className="flex w-full items-center justify-between glass-card px-3 py-2 text-xs font-semibold text-foreground/80 transition-spring hover:border-blue-400/60"
             >
               <span>{selectedPaper ? `${selectedPaper.year} · ${selectedPaper.title}` : "Select a paper"}</span>
               <span className="text-[11px] text-foreground/50">{paperPickerOpen ? "▲" : "▼"}</span>
             </button>
             {paperPickerOpen && (
-              <div className="mt-2 max-h-[220px] overflow-y-auto rounded-2xl border border-white/70 bg-white/70 p-2">
+              <div className="mt-1 max-h-[200px] overflow-y-auto glass-panel p-1.5">
                 {papers.length === 0 && (
                   <p className="px-2 py-2 text-xs text-foreground/50">No papers found.</p>
                 )}
@@ -126,7 +126,7 @@ export const PastPaperPanel = ({ onSendToChat }: PastPaperPanelProps) => {
                     className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition-spring ${
                       selectedPaper?.id === paper.id
                         ? "border-blue-400/70 bg-blue-500 text-white"
-                        : "border-white/70 bg-white/70 text-foreground/70"
+                        : "glass-card-subtle text-foreground/70"
                     }`}
                   >
                     <p className="text-sm font-semibold">{paper.year} · {paper.title}</p>
@@ -138,7 +138,7 @@ export const PastPaperPanel = ({ onSendToChat }: PastPaperPanelProps) => {
           </div>
         </div>
 
-        <div className="flex flex-1 flex-col gap-3 rounded-2xl border border-white/70 bg-white/60 p-3">
+        <div className="flex flex-1 flex-col gap-3 glass-card-subtle p-3">
           <div className="flex-1 space-y-2">
             {questions.map((question) => (
               <button
@@ -148,7 +148,7 @@ export const PastPaperPanel = ({ onSendToChat }: PastPaperPanelProps) => {
                 className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition-spring ${
                   selectedQuestion?.id === question.id
                     ? "border-blue-400/70 bg-blue-500 text-white"
-                    : "border-white/70 bg-white/70 text-foreground/70"
+                    : "glass-card-subtle text-foreground/70"
                 }`}
               >
                 <p className="text-sm font-semibold">Q{question.number}</p>
@@ -157,7 +157,7 @@ export const PastPaperPanel = ({ onSendToChat }: PastPaperPanelProps) => {
             ))}
           </div>
           {selectedQuestion && (
-            <div className="rounded-2xl border border-white/70 bg-white/80 p-3 text-xs text-foreground/70">
+            <div className="glass-card p-3 text-xs text-foreground/70">
               <p className="text-sm font-semibold text-foreground">Question</p>
               <p className="mt-1 text-xs text-foreground/70">{selectedQuestion.prompt}</p>
               {scheme && (

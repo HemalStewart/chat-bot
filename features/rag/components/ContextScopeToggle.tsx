@@ -5,7 +5,7 @@ export type ContextScopeToggleProps = {
 
 export const ContextScopeToggle = ({ scope, onChange }: ContextScopeToggleProps) => {
   return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-white/70 bg-white/60 p-1 text-[11px] font-semibold text-foreground/60">
+    <div className="inline-flex items-center gap-2 glass-card-subtle p-1 text-[11px] font-semibold text-foreground/60">
       <button
         type="button"
         onClick={() => onChange("focused")}

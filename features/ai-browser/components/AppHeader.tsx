@@ -48,7 +48,6 @@ export const AppHeader = ({
         {latencyMs !== null && (
           <span className="text-xs font-medium text-foreground/50">Last: {latencyMs} ms</span>
         )}
-        {trailing}
       </div>
     </header>
   );

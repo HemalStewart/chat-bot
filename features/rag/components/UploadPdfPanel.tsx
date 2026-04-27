@@ -92,7 +92,7 @@ export const UploadPdfPanel = ({
           {docs.slice(0, 5).map((doc) => (
             <div
               key={doc.id}
-              className="rounded-2xl border border-white/70 bg-white/60 px-3 py-2 text-xs text-foreground/70"
+              className="glass-card-subtle px-3 py-2 text-xs text-foreground/70"
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate font-semibold text-foreground">{doc.title}</p>

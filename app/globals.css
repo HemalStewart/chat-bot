@@ -34,6 +34,28 @@
   --liquid-accent-medium: rgba(0, 122, 255, 0.24);
 }
 
+.dark {
+  --background: #050505;
+  --foreground: #ffffff;
+
+  /* Dark Liquid Glass - Darkened for better contrast */
+  --glass-ultra-light: rgba(18, 18, 18, 0.9);
+  --glass-light: rgba(22, 22, 24, 0.8);
+  --glass-medium: rgba(26, 26, 28, 0.75);
+  --glass-heavy: rgba(15, 15, 17, 0.85);
+
+  /* Borders & Strokes */
+  --glass-border-subtle: rgba(255, 255, 255, 0.1);
+  --glass-border-medium: rgba(255, 255, 255, 0.15);
+  --glass-border-strong: rgba(255, 255, 255, 0.25);
+
+  /* Shadows for Dark Mode */
+  --glass-shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.6);
+  --glass-shadow-medium: 0 8px 32px rgba(0, 0, 0, 0.8);
+  --glass-shadow-strong: 0 16px 48px rgba(0, 0, 0, 0.9);
+  --glass-shadow-glow: 0 0 32px rgba(0, 122, 255, 0.15), 0 4px 16px rgba(0, 122, 255, 0.05);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -82,6 +104,7 @@ body {
   border: 1px solid var(--glass-border-subtle);
   box-shadow: var(--glass-shadow-medium);
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 0.5rem;
 }
 
 .glass-ultra {
@@ -215,8 +238,46 @@ body {
   background: rgba(0, 0, 0, 0.25);
 }
 
-* {
-  box-sizing: border-box;
+/* === HELPER CLASSES FOR THEMES === */
+
+.glass-card {
+  border: 1px solid var(--glass-border-medium);
+  background: var(--glass-medium);
+  border-radius: 0.4rem;
+  transition: all 0.3s ease;
+}
+
+.dark .glass-card {
+  background: rgba(20, 20, 22, 0.8);
+}
+
+.glass-card-subtle {
+  border: 1px solid var(--glass-border-subtle);
+  background: var(--glass-light);
+  border-radius: 0.25rem;
+  transition: all 0.3s ease;
+}
+
+.dark .glass-card-subtle {
+  background: rgba(25, 25, 27, 0.6);
+}
+
+.glass-input {
+  border: 1px solid var(--glass-border-medium);
+  background: var(--glass-ultra-light);
+  border-radius: 0.3rem;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+.dark .glass-input {
+  background: rgba(10, 10, 12, 0.9);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.glass-input:focus {
+  border-color: rgba(0, 122, 255, 0.5);
+  box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.1);
 }
 
 /* === ACCESSIBILITY === */

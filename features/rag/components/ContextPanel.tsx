@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import { useState } from "react";
 import type { ContextDoc } from "@/features/rag/store";
 
 export type ContextPanelProps = {
@@ -14,15 +14,8 @@ export const ContextPanel = ({
   onRemove,
   onClear,
 }: ContextPanelProps) => {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const formData = new FormData(form);
-    const title = String(formData.get("title") ?? "");
-    const content = String(formData.get("content") ?? "");
-    onAdd(title, content);
-    form.reset();
-  };
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
 
   return (
     <div className="glass-panel flex flex-col gap-4 rounded-3xl p-5">
@@ -33,24 +26,30 @@ export const ContextPanel = ({
         </p>
       </div>
 
-      <form className="space-y-3" onSubmit={handleSubmit}>
-        <input
-          name="title"
-          className="w-full rounded-2xl border border-white/70 bg-white/70 px-3 py-2 text-xs text-foreground/80 outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/30"
-          placeholder="Source title"
-        />
-        <textarea
-          name="content"
-          className="min-h-[100px] w-full rounded-2xl border border-white/70 bg-white/70 px-3 py-2 text-xs text-foreground/80 outline-none focus:border-blue-400/60 focus:ring-2 focus:ring-blue-500/30"
-          placeholder="Paste a section from a lesson, paper, or textbook"
-        />
-        <button
-          type="submit"
-          className="liquid-hover rounded-2xl bg-blue-500 px-4 py-2 text-xs font-semibold text-white"
-        >
-          Add source
-        </button>
-      </form>
+      <input
+        className="w-full glass-input px-3 py-2 text-xs text-foreground/80 outline-none"
+        placeholder="Source title (e.g. Physics Lesson 01)"
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+      />
+      <textarea
+        className="min-h-[100px] w-full glass-input px-3 py-2 text-xs text-foreground/80 outline-none"
+        placeholder="Paste lesson text or context here..."
+        value={content}
+        onChange={(event) => setContent(event.target.value)}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          onAdd(title, content);
+          setTitle("");
+          setContent("");
+        }}
+        disabled={!title.trim() || !content.trim()}
+        className="w-full rounded-lg bg-blue-500 py-3 text-sm font-semibold text-white transition-spring hover:bg-blue-600 disabled:opacity-50"
+      >
+        Add to Knowledge Buffer
+      </button>
 
       <div className="flex items-center justify-between text-xs text-foreground/60">
         <span>{docs.length} sources</span>
@@ -59,11 +58,11 @@ export const ContextPanel = ({
         </button>
       </div>
 
-      <div className="space-y-2">
+      <div className="mt-4 space-y-2">
         {docs.map((doc) => (
           <div
             key={doc.id}
-            className="rounded-2xl border border-white/70 bg-white/60 px-3 py-2 text-xs text-foreground/70"
+            className="glass-card-subtle px-3 py-2 text-xs text-foreground/70"
           >
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-foreground">{doc.title}</p>
