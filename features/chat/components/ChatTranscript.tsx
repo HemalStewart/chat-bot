@@ -94,10 +94,6 @@ export const ChatTranscript = ({
             </span>
           )}
         </div>
-
-        <span className="text-[10px] font-bold text-foreground/40 uppercase tracking-widest">
-          {messages.length} turns
-        </span>
       </div>
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto pr-2">
         {!hasMessages && (

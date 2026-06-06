@@ -16,25 +16,19 @@ import { PastPaperPanel } from "@/features/papers/components/PastPaperPanel";
 import { tutorModePresets } from "@/features/tutor/presets";
 
 const FEATURE_CARDS = [
-  { id: 1, title: "Quantum", color: "bg-indigo-500", image: "/quantum_physics_thumbnail_1777262125297.png" },
-  { id: 2, title: "Electrons", color: "bg-blue-500", image: "/electromagnetism_thumbnail_1777262166907.png" },
-  { id: 3, title: "Nuclear", color: "bg-rose-500", image: "/nuclear_physics_thumbnail_1777262199024.png" },
-  { id: 4, title: "Mechanics", color: "bg-emerald-500", image: "/mechanics_thumbnail_1777262216467.png" },
-  { id: 5, title: "Optics", color: "bg-orange-500", image: "/waves_optics_thumbnail_1777262241354.png" },
-  { id: 6, title: "Thermal", color: "bg-purple-500", image: "/thermodynamics_thumbnail_1777262331324.png" },
-  { id: 7, title: "Waves", color: "bg-yellow-500" },
-  { id: 8, title: "Magnetism", color: "bg-cyan-500" },
-  { id: 9, title: "Gravity", color: "bg-slate-500" },
-  { id: 10, title: "Sound", color: "bg-teal-500" },
-  { id: 11, title: "Motion", color: "bg-amber-500" },
-  { id: 12, title: "Circuits", color: "bg-fuchsia-500" },
+  { id: 1, title: "Poster 1", image: "/posters/Poster1.jpg" },
+  { id: 2, title: "Poster 2", image: "/posters/Poster2.jpg" },
+  { id: 3, title: "Poster 3", image: "/posters/Poster3.jpg" },
+  { id: 4, title: "Poster 4", image: "/posters/Poster4.jpg" },
+  { id: 5, title: "Poster 5", image: "/posters/Poster5.jpg" },
+  { id: 6, title: "Poster 6", image: "/posters/Poster6.jpg" },
+  { id: 7, title: "Poster 7", image: "/posters/Poster7.jpg" },
 ];
 
 const FeatureCarousel = () => {
   // Triple the items to ensure seamless loop
   const triplicatedItems = [...FEATURE_CARDS, ...FEATURE_CARDS, ...FEATURE_CARDS];
-  const itemsInView = 6;
-  const singleSetWidth = 100 / itemsInView * FEATURE_CARDS.length;
+  const itemsInView = 7;
   
   // Start at the beginning of the second set
   const [active, setActive] = useState(FEATURE_CARDS.length);
@@ -87,24 +81,17 @@ const FeatureCarousel = () => {
             className="px-1"
             style={{ width: `${100 / triplicatedItems.length}%` }}
           >
-            <div className={`group relative flex h-28 w-full flex-col items-center justify-center overflow-hidden rounded-lg ${card.color} text-white shadow-lg transition-all hover:brightness-110 active:scale-95 cursor-grab active:cursor-grabbing`}>
-              {card.image && (
-                <img 
-                  src={card.image} 
-                  alt={card.title} 
-                  className="absolute inset-0 h-full w-full object-cover opacity-60 transition-transform duration-500 group-hover:scale-110"
+            <div className="group relative w-full overflow-hidden rounded-lg bg-black/20 shadow-lg transition-transform duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-grab active:cursor-grabbing">
+              <div className="relative w-full aspect-[2/3]">
+                <img
+                  src={card.image}
+                  alt={card.title}
+                  className="absolute inset-0 h-full w-full object-cover"
                   onError={(e) => {
-                    e.currentTarget.classList.add('hidden');
+                    e.currentTarget.classList.add("hidden");
                   }}
                 />
-              )}
-              <div className="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors" />
-              
-              <div className="relative z-10 flex flex-col items-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 backdrop-blur-md mb-2">
-                  <span className="text-xl">✨</span>
-                </div>
-                <span className="text-[11px] font-bold uppercase tracking-[0.2em] drop-shadow-md">{card.title}</span>
+                <div className="absolute inset-0 ring-1 ring-white/10" />
               </div>
             </div>
           </div>

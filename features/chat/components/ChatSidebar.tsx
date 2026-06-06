@@ -53,7 +53,7 @@ export const ChatSidebar = ({
   onPastPaperSelect,
 }: ChatSidebarProps) => {
   return (
-    <aside className="glass-panel flex h-full w-[320px] flex-col gap-4 overflow-y-auto p-4">
+    <aside className="glass-panel flex h-full w-[450px] flex-col gap-4 overflow-y-auto p-4">
       {/* Global Config Section */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
