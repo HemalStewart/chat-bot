@@ -1,7 +1,10 @@
 import { memo, useEffect, useRef } from "react";
+import type { ComponentType } from "react";
+import { AlertCircle, CalendarRange, FileStack, FileText, WifiOff } from "lucide-react";
 import type { LocalMessage } from "@/features/chat/types";
 import { CitationList } from "@/features/chat/components/CitationList";
 import { MarkdownMessage } from "@/features/chat/components/MarkdownMessage";
+import { QuantumMark } from "@/features/ai-browser/components/QuantumMark";
 
 export type ChatTranscriptProps = {
   messages: LocalMessage[];
@@ -9,34 +12,49 @@ export type ChatTranscriptProps = {
   error: string | null;
   providerHint: string;
   latencyMs: number | null;
+  /** Name shown above assistant replies (the active agent). */
+  agentLabel?: string;
 };
 
 type ChatMessageBubbleProps = {
   message: LocalMessage;
   isStreaming: boolean;
+  agentLabel: string;
 };
 
 const ChatMessageBubble = memo(
-  ({ message, isStreaming }: ChatMessageBubbleProps) => {
+  ({ message, isStreaming, agentLabel }: ChatMessageBubbleProps) => {
     const isUser = message.role === "user";
     const showMarkdown = message.role === "assistant" && !isStreaming;
 
+    if (isUser) {
+      return (
+        <div className="spring-enter flex flex-col items-end gap-1.5">
+          <span className="ql-kicker">You</span>
+          <div className="max-w-[min(85%,42rem)] rounded-lg bg-ql-high px-4 py-3 text-body-lg text-ql-text">
+            <p className="whitespace-pre-wrap leading-7">{message.content}</p>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className={`flex ${isUser ? "justify-end" : "justify-start"} spring-enter`}>
-        <div
-          className={`relative max-w-[90%] rounded-lg px-4 py-2 transition-all duration-500 hover:scale-[1.002] ${
-            isUser
-              ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-sm shadow-blue-500/10"
-              : "glass-panel text-foreground/80"
-          }`}
-        >
+      <div className="spring-enter flex flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <QuantumMark className="h-4 w-4" />
+          <span className="font-mono text-label-md text-ql-muted">{agentLabel}</span>
+          {isStreaming && <span className="ql-kicker">· Synthesizing</span>}
+        </div>
+        <div className="rounded-lg border border-zinc-800 bg-ql-low px-4 py-4 sm:px-6 sm:py-5">
           {showMarkdown ? (
             <MarkdownMessage content={message.content} />
           ) : (
-            <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
+            <p className="stream-caret whitespace-pre-wrap text-body-lg leading-7 text-ql-text">
+              {message.content}
+            </p>
           )}
           {message.sources && message.sources.length > 0 && !isStreaming && (
-            <div className="mt-4 border-t border-current/10 pt-3">
+            <div className="mt-5 border-t border-zinc-800 pt-4">
               <CitationList sources={message.sources} />
             </div>
           )}
@@ -44,10 +62,45 @@ const ChatMessageBubble = memo(
       </div>
     );
   },
-  (prev, next) => prev.message === next.message && prev.isStreaming === next.isStreaming
+  (prev, next) =>
+    prev.message === next.message &&
+    prev.isStreaming === next.isStreaming &&
+    prev.agentLabel === next.agentLabel
 );
 
 ChatMessageBubble.displayName = "ChatMessageBubble";
+
+const capabilities: Array<{
+  icon: ComponentType<{ className?: string }>;
+  tag: string;
+  title: string;
+  body: string;
+}> = [
+  {
+    icon: FileText,
+    tag: "Papers",
+    title: "Explain Papers",
+    body: "Pick a year and question from Past Papers to get step-by-step solutions with marks allocation.",
+  },
+  {
+    icon: CalendarRange,
+    tag: "Teacher",
+    title: "Lesson Planner",
+    body: "Ask for a structured lesson plan on any topic, from Mechanics to Quantum Physics.",
+  },
+  {
+    icon: FileStack,
+    tag: "Knowledge",
+    title: "PDF Knowledge",
+    body: "Attach your notes or textbooks and the agent will ground its answers in them.",
+  },
+  {
+    icon: WifiOff,
+    tag: "Offline",
+    title: "Offline Ready",
+    body: "Search metadata and key concepts even with limited connectivity.",
+  },
+];
 
 export const ChatTranscript = ({
   messages,
@@ -55,112 +108,116 @@ export const ChatTranscript = ({
   error,
   providerHint,
   latencyMs,
+  agentLabel = "Quantum Intelligence",
 }: ChatTranscriptProps) => {
   const hasMessages = messages.length > 0;
-  const lastMessageId = messages[messages.length - 1]?.id;
+  const lastMessage = messages[messages.length - 1];
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
+    if (messages.length === 0) {
+      node.scrollTo({ top: 0 });
+      return;
+    }
     node.scrollTo({
       top: node.scrollHeight,
       behavior: isLoading ? "auto" : "smooth",
     });
   }, [messages, isLoading]);
 
+  // The hook appends an empty assistant message while waiting for the first token.
+  const waitingForFirstToken =
+    isLoading && (!lastMessage || lastMessage.role !== "assistant" || lastMessage.content.length === 0);
+
   return (
-    <div className="glass-panel flex flex-1 flex-col gap-3 overflow-hidden p-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span
-            className={`inline-flex items-center gap-2 rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition-smooth ${
-              isLoading
-                ? "border-blue-200/60 bg-blue-500/10 text-blue-600"
-                : "border-emerald-200/60 bg-emerald-500/10 text-emerald-600"
-            }`}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full bg-current ${isLoading ? "animate-pulse" : ""}`} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* Status ribbon */}
+      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-zinc-800 bg-ql-low px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-4">
+          <span className="flex items-center gap-2 font-mono text-label-md uppercase tracking-[0.1em] text-white">
+            <span className={`h-1.5 w-1.5 rounded-full bg-white ${isLoading ? "animate-pulse" : ""}`} />
             {isLoading ? "Thinking" : "Ready"}
           </span>
-
-          <span className="glass-card-subtle px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-foreground/40">
-            {providerHint}
-          </span>
-
-          {latencyMs !== null && (
-            <span className="text-[10px] font-medium text-foreground/30">
-              {latencyMs}ms
+          {providerHint && (
+            <span className="truncate font-mono text-label-md uppercase tracking-[0.1em] text-ql-subtle">
+              Route · {providerHint}
             </span>
           )}
         </div>
-      </div>
-      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto pr-2">
-        {!hasMessages && (
-          <div className="flex h-full flex-col items-center justify-center space-y-8 px-4 text-center">
-            <div className="grid w-full max-w-2xl grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="glass-card-subtle flex flex-col items-start p-5 text-left transition-all hover:scale-[1.02]">
-                <div className="mb-3 rounded-lg bg-blue-500/10 p-2 text-blue-600">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                </div>
-                <h3 className="font-semibold text-foreground">Explain Papers</h3>
-                <p className="mt-1 text-xs text-foreground/70">Select a year and question number from the left to get instant step-by-step solutions.</p>
-              </div>
-
-              <div className="glass-card-subtle flex flex-col items-start p-5 text-left transition-all hover:scale-[1.02]">
-                <div className="mb-3 rounded-lg bg-purple-500/10 p-2 text-purple-600">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                </div>
-                <h3 className="font-semibold text-foreground">Lesson Planner</h3>
-                <p className="mt-1 text-xs text-foreground/70">Ask for a structured lesson plan on any topic like Quantum Physics or Mechanics.</p>
-              </div>
-
-              <div className="glass-card-subtle flex flex-col items-start p-5 text-left transition-all hover:scale-[1.02]">
-                <div className="mb-3 rounded-lg bg-emerald-500/10 p-2 text-emerald-600">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                </div>
-                <h3 className="font-semibold text-foreground">PDF Knowledge</h3>
-                <p className="mt-1 text-xs text-foreground/70">Upload your own notes or textbooks to use them as primary references for the AI.</p>
-              </div>
-
-              <div className="glass-card-subtle flex flex-col items-start p-5 text-left transition-all hover:scale-[1.02]">
-                <div className="mb-3 rounded-lg bg-orange-500/10 p-2 text-orange-600">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                </div>
-                <h3 className="font-semibold text-foreground">Offline Ready</h3>
-                <p className="mt-1 text-xs text-foreground/70">Search metadata and access key concepts even with limited connectivity.</p>
-              </div>
-            </div>
-
-            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-foreground/40 animate-pulse">
-              Send a message below to start
-            </p>
-          </div>
-        )}
-        {messages.map((message) => {
-          const isStreaming =
-            isLoading && message.role === "assistant" && message.id === lastMessageId;
-          return (
-            <ChatMessageBubble
-              key={message.id}
-              message={message}
-              isStreaming={isStreaming}
-            />
-          );
-        })}
-        {isLoading && (
-          <div className="flex justify-start">
-            <div className="glass-card-subtle px-4 py-2 text-xs text-foreground/60">
-              Generating response...
-            </div>
-          </div>
+        {latencyMs !== null && (
+          <span className="shrink-0 font-mono text-label-md uppercase tracking-[0.1em] text-ql-subtle">
+            Latency · <span className="text-ql-text">{latencyMs} ms</span>
+          </span>
         )}
       </div>
-      {error && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
+
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 sm:px-6">
+          {!hasMessages && (
+            <div className="flex flex-col gap-8 py-6">
+              <div>
+                <p className="ql-kicker">Workspace · Ready</p>
+                <h2 className="mt-2 text-headline-lg text-white">What are we studying today?</h2>
+                <p className="mt-2 max-w-xl text-body-lg text-ql-subtle">
+                  Choose an agent on the left, pull a past-paper question, or attach a PDF, then ask
+                  anything about A/L Physics.
+                </p>
+              </div>
+              <div className="grid gap-px overflow-hidden rounded-lg border border-zinc-800 bg-zinc-800 sm:grid-cols-2">
+                {capabilities.map(({ icon: Icon, tag, title, body }) => (
+                  <div key={title} className="flex gap-4 bg-ql-base p-5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-zinc-800 bg-ql-mid">
+                      <Icon className="h-4 w-4 text-white" />
+                    </span>
+                    <div>
+                      <p className="ql-kicker">{tag}</p>
+                      <h3 className="mt-0.5 text-body-lg font-medium text-white">{title}</h3>
+                      <p className="mt-1 text-body-md text-ql-subtle">{body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {messages.map((message) => {
+            const isStreaming =
+              isLoading && message.role === "assistant" && message.id === lastMessage?.id;
+            if (isStreaming && message.content.length === 0) return null;
+            return (
+              <ChatMessageBubble
+                key={message.id}
+                message={message}
+                isStreaming={isStreaming}
+                agentLabel={agentLabel}
+              />
+            );
+          })}
+
+          {waitingForFirstToken && (
+            <div className="flex items-center gap-3 font-mono text-label-md uppercase tracking-[0.1em] text-ql-subtle">
+              <span className="flex gap-1">
+                <span className="h-1 w-1 animate-pulse rounded-full bg-white" />
+                <span className="h-1 w-1 animate-pulse rounded-full bg-white [animation-delay:150ms]" />
+                <span className="h-1 w-1 animate-pulse rounded-full bg-white [animation-delay:300ms]" />
+              </span>
+              Synthesizing response…
+            </div>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-lg border border-white/80 bg-ql-low px-4 py-3 text-body-md text-white"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

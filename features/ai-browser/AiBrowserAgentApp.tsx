@@ -1,38 +1,38 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { AppHeader } from "@/features/ai-browser/components/AppHeader";
-import { buildFocus, heroCopy, roadmapHighlights } from "@/features/ai-browser/constants";
+import { Menu, Workflow } from "lucide-react";
+import { buildFocus, roadmapHighlights } from "@/features/ai-browser/constants";
 import { ChatComposer } from "@/features/chat/components/ChatComposer";
 import { ChatSidebar } from "@/features/chat/components/ChatSidebar";
 import { ChatTranscript } from "@/features/chat/components/ChatTranscript";
 import { LanguageToggle } from "@/features/chat/components/LanguageToggle";
 import { useChatSession } from "@/features/chat/hooks/useChatSession";
-import { ContextScopeToggle } from "@/features/rag/components/ContextScopeToggle";
-import { ContextToggle } from "@/features/rag/components/ContextToggle";
-import { UploadPdfPanel } from "@/features/rag/components/UploadPdfPanel";
 import { useContextStore } from "@/features/rag/store";
-import { PastPaperPanel } from "@/features/papers/components/PastPaperPanel";
 import { tutorModePresets } from "@/features/tutor/presets";
+import type { TutorModePreset } from "@/features/tutor/types";
 
 const FEATURE_CARDS = [
-  { id: 1, title: "Poster 1", image: "/posters/Poster1.jpg" },
-  { id: 2, title: "Poster 2", image: "/posters/Poster2.jpg" },
-  { id: 3, title: "Poster 3", image: "/posters/Poster3.jpg" },
-  { id: 4, title: "Poster 4", image: "/posters/Poster4.jpg" },
-  { id: 5, title: "Poster 5", image: "/posters/Poster5.jpg" },
-  { id: 6, title: "Poster 6", image: "/posters/Poster6.jpg" },
-  { id: 7, title: "Poster 7", image: "/posters/Poster7.jpg" },
+  { id: 1, title: "Agent Browser 1", image: "/agent-browser-images/1.png" },
+  { id: 2, title: "Agent Browser 2", image: "/agent-browser-images/2.png" },
+  { id: 3, title: "Agent Browser 3", image: "/agent-browser-images/3.png" },
+  { id: 4, title: "Agent Browser 4", image: "/agent-browser-images/4.png" },
+  { id: 5, title: "Agent Browser 5", image: "/agent-browser-images/5.png" },
 ];
 
 const FeatureCarousel = () => {
   // Triple the items to ensure seamless loop
   const triplicatedItems = [...FEATURE_CARDS, ...FEATURE_CARDS, ...FEATURE_CARDS];
-  const itemsInView = 7;
+  const itemsInView = 6;
   
   // Start at the beginning of the second set
   const [active, setActive] = useState(FEATURE_CARDS.length);
   const [isAnimating, setIsAnimating] = useState(true);
+
+  const handleNext = () => {
+    setIsAnimating(true);
+    setActive((prev) => prev + 1);
+  };
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -40,17 +40,6 @@ const FeatureCarousel = () => {
     }, 3000);
     return () => clearInterval(timer);
   }, []);
-
-  const handleNext = () => {
-    setIsAnimating(true);
-    setActive((prev) => prev + 1);
-  };
-
-  const handlePrev = () => {
-    setIsAnimating(true);
-    setActive((prev) => prev - 1);
-  };
-
   // Handle jump back/forward for infinite loop
   useEffect(() => {
     if (active >= FEATURE_CARDS.length * 2) {
@@ -81,7 +70,7 @@ const FeatureCarousel = () => {
             className="px-1"
             style={{ width: `${100 / triplicatedItems.length}%` }}
           >
-            <div className="group relative w-full overflow-hidden rounded-lg bg-black/20 shadow-lg transition-transform duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-grab active:cursor-grabbing">
+            <div className="group relative w-full overflow-hidden rounded-md border border-zinc-800 bg-ql-low transition-colors duration-300 hover:border-zinc-500">
               <div className="relative w-full aspect-[2/3]">
                 <img
                   src={card.image}
@@ -91,43 +80,11 @@ const FeatureCarousel = () => {
                     e.currentTarget.classList.add("hidden");
                   }}
                 />
-                <div className="absolute inset-0 ring-1 ring-white/10" />
+                <div className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-white/5" />
               </div>
             </div>
           </div>
         ))}
-      </div>
-      
-      <div className="mt-3 flex justify-center items-center gap-2">
-        <button 
-          onClick={handlePrev}
-          className="p-1 text-foreground/20 hover:text-foreground/60 transition-colors"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M15 18L9 12L15 6"/></svg>
-        </button>
-        <div className="flex gap-1.5">
-          {FEATURE_CARDS.map((_, i) => {
-            const normalizedActive = active % FEATURE_CARDS.length;
-            return (
-              <button
-                key={i}
-                onClick={() => {
-                  setIsAnimating(true);
-                  setActive(FEATURE_CARDS.length + i);
-                }}
-                className={`h-1 rounded-full transition-all duration-300 ${
-                  normalizedActive === i ? "w-6 bg-blue-500" : "w-1.5 bg-foreground/10"
-                }`}
-              />
-            );
-          })}
-        </div>
-        <button 
-          onClick={handleNext}
-          className="p-1 text-foreground/20 hover:text-foreground/60 transition-colors"
-        >
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><path d="M9 18L15 12L9 6"/></svg>
-        </button>
       </div>
     </div>
   );
@@ -159,85 +116,137 @@ export const AiBrowserAgentApp = () => {
     setResponseLanguage,
   } = useChatSession();
   const contextStore = useContextStore();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sidebarOpen]);
+
+  const agentTitle = selectedTutorMode?.title ?? "General Tutor";
 
   return (
-    <div className="h-screen w-screen p-3 text-foreground">
-      <div className="flex h-full w-full flex-col gap-4">
-        <section className="flex flex-1 gap-4 overflow-hidden">
-          <ChatSidebar
-            systemPrompt={systemPrompt}
-            onSystemPromptChange={updateSystemPrompt}
-            temperature={temperature}
-            onTemperatureChange={setTemperature}
-            onClearSession={clearSession}
-            tutorModes={tutorModePresets}
-            selectedTutorMode={selectedTutorMode}
-            onTutorModeSelect={applyTutorMode}
-            buildFocus={buildFocus}
-            roadmapHighlights={roadmapHighlights}
-            // Simplified Props
-            responseLanguage={responseLanguage}
-            onResponseLanguageChange={setResponseLanguage}
-            docs={contextStore.docs}
-            onRemoveDoc={contextStore.removeDoc}
-            onClearDocs={contextStore.clearDocs}
-            onPastPaperSelect={async (prompt, context) => {
-              setDraft(prompt);
+    <div className="flex h-dvh w-full overflow-hidden bg-ql-base text-ql-text">
+      {/* Mobile scrim */}
+      {sidebarOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-black/80 lg:hidden"
+        />
+      )}
+
+      <div
+        className={`fixed inset-y-0 left-0 z-40 w-[86vw] max-w-[300px] transition-transform duration-200 lg:static lg:z-auto lg:w-[300px] lg:max-w-none lg:shrink-0 lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <ChatSidebar
+          systemPrompt={systemPrompt}
+          onSystemPromptChange={updateSystemPrompt}
+          temperature={temperature}
+          onTemperatureChange={setTemperature}
+          onClearSession={() => {
+            clearSession();
+            setSidebarOpen(false);
+          }}
+          tutorModes={tutorModePresets}
+          selectedTutorMode={selectedTutorMode}
+          onTutorModeSelect={(mode: TutorModePreset) => {
+            applyTutorMode(mode);
+            setSidebarOpen(false);
+          }}
+          buildFocus={buildFocus}
+          roadmapHighlights={roadmapHighlights}
+          // Simplified Props
+          responseLanguage={responseLanguage}
+          onResponseLanguageChange={setResponseLanguage}
+          docs={contextStore.docs}
+          onRemoveDoc={contextStore.removeDoc}
+          onClearDocs={contextStore.clearDocs}
+          onPastPaperSelect={async (prompt, context) => {
+            setDraft(prompt);
+            setUseRag(true);
+            setRagScope("focused");
+            setSidebarOpen(false);
+            if (context) {
+              const doc = await contextStore.addDoc(context.title, context.content);
+              if (doc?.id) {
+                setRagFocusId(doc.id);
+              }
+            }
+          }}
+          onClose={sidebarOpen ? () => setSidebarOpen(false) : undefined}
+        />
+      </div>
+
+      <main className="flex min-w-0 flex-1 flex-col">
+        {/* Workspace header */}
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-zinc-800 px-3 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open sidebar"
+            className="flex h-9 w-9 items-center justify-center rounded text-zinc-400 transition-colors hover:bg-ql-mid hover:text-white lg:hidden"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="flex min-w-0 items-center gap-2 font-mono text-label-md uppercase tracking-[0.1em]">
+            <Workflow className="hidden h-4 w-4 shrink-0 text-zinc-500 sm:block" />
+            <span className="hidden text-ql-subtle sm:inline">Workspace</span>
+            <span className="hidden text-zinc-700 sm:inline">/</span>
+            <span className="truncate text-white">{agentTitle}</span>
+          </div>
+          <span className="hidden h-4 w-px bg-zinc-800 xl:block" />
+          <span className="hidden truncate font-mono text-label-md uppercase tracking-[0.1em] text-ql-subtle xl:inline">
+            AI Agent Browser · Sri Lankan A/L Physics
+          </span>
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <span className="ql-kicker hidden md:inline">Response</span>
+            <LanguageToggle value={responseLanguage} onChange={setResponseLanguage} />
+          </div>
+        </header>
+
+        <div className="shrink-0 border-b border-zinc-800 px-3 py-3 sm:px-6">
+          <div className="mx-auto w-full max-w-4xl">
+            <FeatureCarousel />
+          </div>
+        </div>
+
+        <ChatTranscript
+          messages={messages}
+          isLoading={isLoading}
+          error={error}
+          providerHint={providerHint}
+          latencyMs={latencyMs}
+          agentLabel={agentTitle === "General Tutor" ? "Quantum Intelligence" : agentTitle}
+        />
+        <ChatComposer
+          draft={draft}
+          onDraftChange={setDraft}
+          onSend={() => sendMessage(contextStore.docs)}
+          isLoading={isLoading}
+          isUploading={contextStore.uploading}
+          onUploadPdf={async (file) => {
+            const doc = await contextStore.uploadPdf(file, { useOcr: true });
+            if (doc) {
               setUseRag(true);
               setRagScope("focused");
-              if (context) {
-                const doc = await contextStore.addDoc(context.title, context.content);
-                if (doc?.id) {
-                  setRagFocusId(doc.id);
-                }
-              }
-            }}
-          />
-
-          <div className="flex h-full flex-1 flex-col gap-4 overflow-hidden">
-            <FeatureCarousel />
-            
-            <div className="flex items-end justify-between px-1">
-              <div className="flex flex-col gap-1">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">AI Agent Browser</h1>
-                <p className="text-xs text-foreground/60">
-                  The educational assistant for Sri Lankan A/L Physics.
-                </p>
-              </div>
-
-              <div className="flex flex-col items-end gap-1.5">
-                <label className="text-[9px] font-bold uppercase tracking-wider text-foreground/40">
-                  Response Language
-                </label>
-                <LanguageToggle value={responseLanguage} onChange={setResponseLanguage} />
-              </div>
-            </div>
-
-            <ChatTranscript
-              messages={messages}
-              isLoading={isLoading}
-              error={error}
-              providerHint={providerHint}
-              latencyMs={latencyMs}
-            />
-            <ChatComposer
-              draft={draft}
-              onDraftChange={setDraft}
-              onSend={() => sendMessage(contextStore.docs)}
-              isLoading={isLoading}
-              isUploading={contextStore.uploading}
-              onUploadPdf={async (file) => {
-                const doc = await contextStore.uploadPdf(file, { useOcr: true });
-                if (doc) {
-                  setUseRag(true);
-                  setRagScope("focused");
-                  setRagFocusId(doc.id);
-                }
-              }}
-            />
-          </div>
-        </section>
-      </div>
+              setRagFocusId(doc.id);
+            }
+          }}
+          useRag={useRag}
+          onUseRagChange={setUseRag}
+          ragScope={ragScope}
+          onRagScopeChange={setRagScope}
+          docCount={contextStore.docs.length}
+        />
+      </main>
     </div>
   );
 };

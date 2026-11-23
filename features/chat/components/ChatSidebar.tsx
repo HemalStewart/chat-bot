@@ -1,12 +1,20 @@
-import type { TutorModePreset } from "@/features/tutor/types";
-import { LanguageToggle, type ResponseLanguage } from "@/features/chat/components/LanguageToggle";
-import { ContextScopeToggle } from "@/features/rag/components/ContextScopeToggle";
-import { ContextToggle } from "@/features/rag/components/ContextToggle";
-import { UploadPdfPanel } from "@/features/rag/components/UploadPdfPanel";
+import type { ComponentType, ReactNode } from "react";
+import {
+  BookOpenText,
+  ChevronDown,
+  FileText,
+  GraduationCap,
+  Layers,
+  Plus,
+  SlidersHorizontal,
+  Timer,
+  X,
+} from "lucide-react";
+import type { TutorModeKey, TutorModePreset } from "@/features/tutor/types";
+import type { ResponseLanguage } from "@/features/chat/components/LanguageToggle";
 import { PastPaperPanel } from "@/features/papers/components/PastPaperPanel";
 import type { ContextDoc } from "@/features/rag/store";
-
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { QuantumMark } from "@/features/ai-browser/components/QuantumMark";
 
 export type BuildFocus = {
   title: string;
@@ -32,7 +40,24 @@ export type ChatSidebarProps = {
   onRemoveDoc: (id: string) => void;
   onClearDocs: () => void;
   onPastPaperSelect: (prompt: string, context?: { title: string; content: string }) => void;
+
+  /** Mobile drawer: shows a close button when provided. */
+  onClose?: () => void;
 };
+
+const agentIcons: Record<TutorModeKey, ComponentType<{ className?: string }>> = {
+  teacher: GraduationCap,
+  student: BookOpenText,
+  exam: Timer,
+  revision: Layers,
+};
+
+const SectionLabel = ({ children, action }: { children: string; action?: ReactNode }) => (
+  <div className="flex items-center justify-between px-2">
+    <h3 className="ql-kicker">{children}</h3>
+    {action}
+  </div>
+);
 
 export const ChatSidebar = ({
   systemPrompt,
@@ -44,125 +69,161 @@ export const ChatSidebar = ({
   selectedTutorMode,
   onTutorModeSelect,
   buildFocus,
-  roadmapHighlights,
-  responseLanguage,
-  onResponseLanguageChange,
   docs,
   onRemoveDoc,
   onClearDocs,
   onPastPaperSelect,
+  onClose,
 }: ChatSidebarProps) => {
   return (
-    <aside className="glass-panel flex h-full w-[450px] flex-col gap-4 overflow-y-auto p-4">
-      {/* Global Config Section */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <h2 className="text-base font-semibold text-foreground">Controls</h2>
-            <ThemeToggle />
+    <aside className="flex h-full w-full flex-col border-r border-zinc-800 bg-ql-base">
+      {/* Brand */}
+      <div className="flex h-14 shrink-0 items-center justify-between gap-3 px-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <QuantumMark className="h-7 w-7 shrink-0" />
+          <div className="min-w-0 leading-none">
+            <p className="truncate font-mono text-label-lg font-medium uppercase tracking-[0.08em] text-white">
+              Quantum Intelligence
+            </p>
+            <p className="ql-kicker mt-1 truncate">A/L Physics Workstation</p>
           </div>
+        </div>
+        {onClose && (
           <button
             type="button"
-            className="text-[10px] font-semibold text-blue-500 hover:text-blue-600 transition-smooth"
-            onClick={onClearSession}
+            onClick={onClose}
+            aria-label="Close sidebar"
+            className="flex h-8 w-8 items-center justify-center rounded text-zinc-400 transition-colors hover:bg-ql-mid hover:text-white"
           >
-            Reset
+            <X className="h-4 w-4" />
           </button>
-        </div>
+        )}
+      </div>
 
-      </section>
+      <div className="px-3 pb-3">
+        <button
+          type="button"
+          onClick={onClearSession}
+          className="flex h-10 w-full items-center gap-3 rounded-md border border-zinc-800 bg-ql-low px-3 font-mono text-label-md uppercase tracking-[0.1em] text-ql-text transition-colors hover:border-zinc-600 hover:bg-ql-mid hover:text-white"
+        >
+          <Plus className="h-4 w-4" />
+          New Session
+        </button>
+      </div>
 
-      {/* RAG & Papers Section */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-foreground">Documents</h3>
-          {docs.length > 0 && (
-            <button
-              onClick={onClearDocs}
-              className="text-[10px] text-foreground/30 transition hover:text-rose-500"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-        
-        <div className="space-y-3">
-          {docs.length > 0 && (
-            <div className="space-y-1.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 pb-4">
+        {/* Agents (tutor modes) */}
+        <section className="space-y-1.5">
+          <SectionLabel>Agents</SectionLabel>
+          <div className="space-y-0.5">
+            {tutorModes.map((mode) => {
+              const Icon = agentIcons[mode.key] ?? GraduationCap;
+              const active = selectedTutorMode?.key === mode.key;
+              return (
+                <button
+                  key={mode.key}
+                  type="button"
+                  onClick={() => onTutorModeSelect(mode)}
+                  aria-pressed={active}
+                  className={`flex w-full items-start gap-3 rounded-md border-l-2 px-2.5 py-2 text-left transition-colors ${
+                    active
+                      ? "border-white bg-ql-mid text-white"
+                      : "border-transparent text-ql-muted hover:bg-ql-low hover:text-white"
+                  }`}
+                >
+                  <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${active ? "text-white" : "text-zinc-500"}`} />
+                  <span className="min-w-0">
+                    <span className="block text-body-md font-medium">{mode.title}</span>
+                    <span className="block truncate text-body-sm text-ql-subtle">{mode.description}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Knowledge (context docs) */}
+        <section className="space-y-1.5">
+          <SectionLabel
+            action={
+              docs.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={onClearDocs}
+                  className="font-mono text-label-sm uppercase tracking-[0.12em] text-zinc-500 transition-colors hover:text-white"
+                >
+                  Clear
+                </button>
+              ) : undefined
+            }
+          >
+            {`Knowledge · ${docs.length}`}
+          </SectionLabel>
+          {docs.length === 0 ? (
+            <p className="px-2 text-body-sm text-zinc-500">
+              No documents yet. Attach a PDF from the composer or send a past-paper question.
+            </p>
+          ) : (
+            <ul className="space-y-0.5">
               {docs.map((doc) => (
-                <div key={doc.id} className="group flex items-center justify-between glass-card-subtle px-2.5 py-1.5">
-                  <span className="truncate text-[11px] text-foreground/70">{doc.title}</span>
+                <li
+                  key={doc.id}
+                  className="group flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-ql-muted transition-colors hover:bg-ql-low"
+                >
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+                  <span className="min-w-0 flex-1 truncate text-body-sm" title={doc.title}>
+                    {doc.title}
+                  </span>
                   <button
+                    type="button"
                     onClick={() => onRemoveDoc(doc.id)}
-                    className="ml-2 text-foreground/20 opacity-0 transition group-hover:opacity-100 hover:text-rose-500"
+                    aria-label={`Remove ${doc.title}`}
+                    className="text-zinc-600 opacity-0 transition hover:text-white focus-visible:opacity-100 group-hover:opacity-100"
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    <X className="h-3.5 w-3.5" />
                   </button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
+        </section>
+
+        {/* Past papers */}
+        <section className="space-y-1.5">
+          <SectionLabel>Past Papers</SectionLabel>
           <PastPaperPanel onSendToChat={onPastPaperSelect} />
-        </div>
-      </section>
+        </section>
+      </div>
 
-      {/* Tutor Modes Section */}
-      <section className="space-y-2">
-        <h3 className="text-xs font-semibold text-foreground">Tutor</h3>
-        <div className="grid grid-cols-1 gap-1.5">
-          {tutorModes.map((mode) => (
-            <button
-              key={mode.title}
-              type="button"
-              onClick={() => onTutorModeSelect(mode)}
-              className={`liquid-hover w-full rounded-lg border px-3 py-1.5 text-left transition-spring ${
-                selectedTutorMode?.key === mode.key
-                  ? "border-blue-400/70 bg-blue-500 text-white shadow-md shadow-blue-500/10"
-                  : "glass-card-subtle text-foreground/70 hover:bg-white/10 dark:hover:bg-white/10"
-              }`}
-            >
-              <p className="text-xs font-semibold">{mode.title}</p>
-              <p className={`text-[10px] ${selectedTutorMode?.key === mode.key ? "text-white/80" : "text-foreground/60"}`}>
-                {mode.description}
-              </p>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Advanced Settings */}
-      <section>
-        <details className="group glass-card-subtle p-3 transition-smooth open:bg-white/5">
-          <summary className="flex cursor-pointer items-center justify-between list-none text-xs font-semibold text-foreground">
-            <span>Advanced</span>
-            <span className="text-foreground/50 transition-transform group-open:rotate-180">
-              <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
-                <path d="M2 4L6 8L10 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </span>
+      {/* Workstation config + status */}
+      <div className="shrink-0 border-t border-zinc-800 bg-ql-low">
+        <details className="group">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-body-md text-ql-muted transition-colors hover:text-white [&::-webkit-details-marker]:hidden">
+            <SlidersHorizontal className="h-4 w-4" />
+            <span className="flex-1">Workstation Config</span>
+            <ChevronDown className="h-3.5 w-3.5 text-zinc-500 transition-transform group-open:rotate-180" />
           </summary>
-          <div className="mt-3 space-y-3">
+          <div className="space-y-4 px-4 pb-4">
             <div className="space-y-1.5">
-              <label className="text-[9px] font-bold uppercase tracking-wider text-foreground/40">
-                Instructions
+              <label htmlFor="ql-instructions" className="ql-kicker block">
+                System Instructions
               </label>
               <textarea
-                className="min-h-[80px] w-full glass-input px-3 py-2 text-[11px] text-foreground/80 outline-none transition-smooth"
-                placeholder="Direct AI..."
+                id="ql-instructions"
+                className="min-h-[96px] w-full resize-y rounded-md border border-zinc-800 bg-ql-canvas px-3 py-2 font-mono text-body-sm text-ql-text outline-none transition-colors placeholder:text-zinc-600 focus:border-white"
+                placeholder="# Direct the agent…"
                 value={systemPrompt}
                 onChange={(event) => onSystemPromptChange(event.target.value)}
               />
             </div>
-
             <div className="space-y-1.5">
-              <label className="flex items-center justify-between text-[9px] font-bold uppercase tracking-wider text-foreground/40">
+              <label htmlFor="ql-creativity" className="ql-kicker flex items-center justify-between">
                 Creativity
-                <span className="text-xs font-semibold text-blue-500">
-                  {temperature.toFixed(1)}
-                </span>
+                <span className="font-mono text-label-md text-white">{temperature.toFixed(1)}</span>
               </label>
               <input
-                className="w-full accent-blue-500"
+                id="ql-creativity"
+                className="w-full"
                 type="range"
                 min={0}
                 max={1.2}
@@ -173,15 +234,11 @@ export const ChatSidebar = ({
             </div>
           </div>
         </details>
-      </section>
-
-      {/* Build Info */}
-      <section className="mt-auto pt-3">
-        <div className="glass-card-subtle px-2.5 py-2.5 text-[10px] text-foreground/60 backdrop-blur-sm bg-white/10 dark:bg-white/5">
-          <p className="font-bold uppercase tracking-widest text-foreground/30 mb-0.5">Focus</p>
-          <p className="font-semibold text-foreground/80">{buildFocus.title}</p>
+        <div className="flex items-center gap-2 border-t border-zinc-800 px-4 py-2.5" title={buildFocus.detail}>
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-white" />
+          <span className="ql-kicker truncate">{buildFocus.title}</span>
         </div>
-      </section>
+      </div>
     </aside>
   );
 };

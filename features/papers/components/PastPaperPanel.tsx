@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { ChevronDown, CornerDownLeft, Search } from "lucide-react";
 import type { PastPaper, PastPaperQuestion, MarkingScheme } from "@/features/papers/types";
 import { getMarkingScheme, getQuestionsForPaper, searchPastPapers } from "@/features/papers/service";
 
@@ -78,126 +79,125 @@ export const PastPaperPanel = ({ onSendToChat }: PastPaperPanelProps) => {
   }, [selectedPaper]);
 
   return (
-    <div className="glass-panel flex h-full flex-col gap-4 overflow-y-auto rounded-3xl p-5">
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold text-foreground">Past Papers</h3>
-        <p className="text-xs text-foreground/60">
-          Search papers and open marking schemes. Sample data is included for now.
-        </p>
+    <div className="flex flex-col gap-2">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+        <input
+          className="h-8 w-full rounded-md border border-zinc-800 bg-ql-canvas pl-8 pr-2 text-body-sm text-ql-text outline-none transition-colors placeholder:text-zinc-600 focus:border-white"
+          placeholder="Filter by year, topic or title…"
+          aria-label="Search past papers"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
       </div>
 
-      <input
-        className="w-full glass-input px-3 py-2 text-xs text-foreground/80 outline-none"
-        placeholder="Search by year, topic, or title"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-
-      <div className="flex h-full flex-col gap-3">
-        <div className="glass-card-subtle p-3 text-xs text-foreground/70">
-          <p className="text-[9px] font-bold uppercase tracking-wider text-foreground/40">
-            Active Paper
-          </p>
-          <p className="mt-0.5 text-sm font-semibold text-foreground">
-            {paperMeta || "Select a paper"}
-          </p>
-          <div className="mt-3">
-            <button
-              type="button"
-              onClick={() => setPaperPickerOpen((prev) => !prev)}
-              className="flex w-full items-center justify-between glass-card px-3 py-2 text-xs font-semibold text-foreground/80 transition-spring hover:border-blue-400/60"
-            >
-              <span>{selectedPaper ? `${selectedPaper.year} · ${selectedPaper.title}` : "Select a paper"}</span>
-              <span className="text-[11px] text-foreground/50">{paperPickerOpen ? "▲" : "▼"}</span>
-            </button>
-            {paperPickerOpen && (
-              <div className="mt-1 max-h-[200px] overflow-y-auto glass-panel p-1.5">
-                {papers.length === 0 && (
-                  <p className="px-2 py-2 text-xs text-foreground/50">No papers found.</p>
-                )}
-                {papers.map((paper) => (
-                  <button
-                    key={paper.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedPaper(paper);
-                      setPaperPickerOpen(false);
-                    }}
-                    className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition-spring ${
-                      selectedPaper?.id === paper.id
-                        ? "border-blue-400/70 bg-blue-500 text-white"
-                        : "glass-card-subtle text-foreground/70"
-                    }`}
-                  >
-                    <p className="text-sm font-semibold">{paper.year} · {paper.title}</p>
-                    <p className="text-xs opacity-70">{paper.subject}</p>
-                  </button>
-                ))}
-              </div>
+      <div className="rounded-md border border-zinc-800 bg-ql-low">
+        <button
+          type="button"
+          onClick={() => setPaperPickerOpen((prev) => !prev)}
+          aria-expanded={paperPickerOpen}
+          className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left transition-colors hover:bg-ql-mid"
+        >
+          <span className="min-w-0">
+            <span className="ql-kicker block">Active Paper</span>
+            <span className="mt-0.5 block truncate text-body-sm font-medium text-white">
+              {selectedPaper ? `${selectedPaper.year} · ${selectedPaper.title}` : "Select a paper"}
+            </span>
+          </span>
+          <ChevronDown
+            className={`h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform ${paperPickerOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+        {paperPickerOpen && (
+          <div className="max-h-[200px] space-y-0.5 overflow-y-auto border-t border-zinc-800 p-1">
+            {papers.length === 0 && (
+              <p className="px-2 py-2 text-body-sm text-zinc-500">No papers found.</p>
             )}
+            {papers.map((paper) => (
+              <button
+                key={paper.id}
+                type="button"
+                onClick={() => {
+                  setSelectedPaper(paper);
+                  setPaperPickerOpen(false);
+                }}
+                className={`w-full rounded px-2.5 py-1.5 text-left transition-colors ${
+                  selectedPaper?.id === paper.id
+                    ? "bg-white text-black"
+                    : "text-ql-muted hover:bg-ql-mid hover:text-white"
+                }`}
+              >
+                <p className="text-body-sm font-medium">{paper.year} · {paper.title}</p>
+                <p className="font-mono text-label-sm uppercase tracking-[0.08em] opacity-60">{paper.subject}</p>
+              </button>
+            ))}
           </div>
-        </div>
+        )}
+      </div>
 
-        <div className="flex flex-1 flex-col gap-3 glass-card-subtle p-3">
-          <div className="flex-1 space-y-2">
-            {questions.map((question) => (
+      {questions.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {questions.map((question) => {
+            const active = selectedQuestion?.id === question.id;
+            return (
               <button
                 key={question.id}
                 type="button"
                 onClick={() => setSelectedQuestion(question)}
-                className={`w-full rounded-xl border px-3 py-2 text-left text-xs transition-spring ${
-                  selectedQuestion?.id === question.id
-                    ? "border-blue-400/70 bg-blue-500 text-white"
-                    : "glass-card-subtle text-foreground/70"
+                aria-pressed={active}
+                title={question.prompt}
+                className={`h-7 min-w-9 rounded border px-2 font-mono text-label-md transition-colors ${
+                  active
+                    ? "border-white bg-white text-black"
+                    : "border-zinc-800 text-ql-muted hover:border-zinc-600 hover:text-white"
                 }`}
               >
-                <p className="text-sm font-semibold">Q{question.number}</p>
-                <p className="text-xs opacity-70 line-clamp-2">{question.prompt}</p>
+                Q{question.number}
               </button>
-            ))}
-          </div>
-          {selectedQuestion && (
-            <div className="glass-card p-3 text-xs text-foreground/70">
-              <p className="text-sm font-semibold text-foreground">Question</p>
-              <p className="mt-1 text-xs text-foreground/70">{selectedQuestion.prompt}</p>
-              {scheme && (
-                <div className="mt-3">
-                  <p className="text-xs font-semibold text-foreground/70">
-                    Marking scheme · {scheme.marks} marks
-                  </p>
-                  <p className="mt-1 text-xs text-foreground/70">{scheme.scheme}</p>
-                </div>
-              )}
-              {onSendToChat && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const contextContent = [
-                      `Paper: ${paperMeta}`,
-                      `Question Number: Q${selectedQuestion.number}`,
-                      `Question: ${selectedQuestion.prompt}`,
-                      scheme ? `Marking Scheme: ${scheme.scheme}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join("\n\n");
+            );
+          })}
+        </div>
+      )}
 
-                    onSendToChat(
-                      `Explain and solve Q${selectedQuestion.number} from ${paperMeta}. Include key steps and marks allocation.`,
-                      {
-                        title: `${paperMeta} · Q${selectedQuestion.number}`,
-                        content: contextContent,
-                      }
-                    );
-                  }}
-                  className="mt-4 w-full rounded-2xl bg-blue-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-600"
-                >
-                  Send to Chat + Add Context
-                </button>
-              )}
+      {selectedQuestion && (
+        <div className="rounded-md border border-zinc-800 bg-ql-mid p-3">
+          <p className="ql-kicker">Question {selectedQuestion.number}</p>
+          <p className="mt-1 text-body-sm text-ql-text">{selectedQuestion.prompt}</p>
+          {scheme && (
+            <div className="mt-3 border-t border-zinc-800 pt-2">
+              <p className="ql-kicker">Marking Scheme · {scheme.marks} marks</p>
+              <p className="mt-1 text-body-sm text-ql-muted">{scheme.scheme}</p>
             </div>
           )}
+          {onSendToChat && (
+            <button
+              type="button"
+              onClick={() => {
+                const contextContent = [
+                  `Paper: ${paperMeta}`,
+                  `Question Number: Q${selectedQuestion.number}`,
+                  `Question: ${selectedQuestion.prompt}`,
+                  scheme ? `Marking Scheme: ${scheme.scheme}` : null,
+                ]
+                  .filter(Boolean)
+                  .join("\n\n");
+
+                onSendToChat(
+                  `Explain and solve Q${selectedQuestion.number} from ${paperMeta}. Include key steps and marks allocation.`,
+                  {
+                    title: `${paperMeta} · Q${selectedQuestion.number}`,
+                    content: contextContent,
+                  }
+                );
+              }}
+              className="mt-3 flex h-8 w-full items-center justify-center gap-2 rounded bg-white px-3 font-mono text-label-md uppercase tracking-[0.08em] text-black transition-colors hover:bg-zinc-200"
+            >
+              <CornerDownLeft className="h-3.5 w-3.5" />
+              Send to Chat + Context
+            </button>
+          )}
         </div>
-      </div>
+      )}
     </div>
   );
 };
