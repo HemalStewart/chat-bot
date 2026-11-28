@@ -1,37 +1,91 @@
 @import "tailwindcss";
+/* Quantum design kit (vendored by quantum-suite/scripts/sync-kit.mjs — do not edit quantum/). */
+@import "../quantum/ui/quantum-ui.css";
+
+/* `dark:` variants follow the kit's <html data-theme="dark">. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Quantum Intelligence — "Obsidian Workspace" OLED design system.
- * Source: QUANTUM INTELLIGENCE (agent platform dark theme) Stitch export, DESIGN.md.
- * Strictly achromatic: hierarchy comes from luminance steps, never from hue.
+ * Quantum Intelligence on the Quantum kit. The app's own "ql-*" tiers point at kit tokens,
+ * so both themes come from the kit. Strictly achromatic: hierarchy from luminance steps.
  */
-
-:root,
-.dark {
-  --background: #0e0e0e;
-  --foreground: #e5e2e1;
-  color-scheme: dark;
+:root {
+  --background: var(--q-canvas);
+  --foreground: var(--q-fg);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--q-font-sans);
+  --font-mono: var(--q-font-mono);
 }
 
+/* Bridge B (quantum-ui.css §9): Tailwind neutrals flip with the kit theme.
+ * Plain @theme (not inline) keeps the var() so utilities follow data-theme at runtime. */
 @theme {
-  --color-ql-canvas: #000000; /* code stage */
-  --color-ql-base: #0e0e0e; /* app shell (surface-container-lowest) */
-  --color-ql-low: #1c1b1b; /* panels, ribbons (surface-container-low) */
-  --color-ql-mid: #201f1f; /* cards (surface-container) */
-  --color-ql-high: #2a2a2a; /* elevated cards (surface-container-high) */
-  --color-ql-highest: #353534; /* chips, icon wells */
-  --color-ql-bright: #393939; /* hover on elevated */
-  --color-ql-text: #e5e2e1; /* on-surface */
-  --color-ql-muted: #c4c7c8; /* on-surface-variant */
-  --color-ql-subtle: #8e9192; /* outline — metadata */
-  --color-ql-line: #444748; /* outline-variant */
+  --color-white: var(--q-n-white);
+  --color-black: var(--q-n-black);
+  --color-zinc-50: var(--q-n-50);
+  --color-zinc-100: var(--q-n-100);
+  --color-zinc-200: var(--q-n-200);
+  --color-zinc-300: var(--q-n-300);
+  --color-zinc-400: var(--q-n-400);
+  --color-zinc-500: var(--q-n-500);
+  --color-zinc-600: var(--q-n-600);
+  --color-zinc-700: var(--q-n-700);
+  --color-zinc-800: var(--q-n-800);
+  --color-zinc-900: var(--q-n-900);
+  --color-zinc-950: var(--q-n-950);
+
+  --color-slate-50: var(--q-n-50);
+  --color-slate-100: var(--q-n-100);
+  --color-slate-200: var(--q-n-200);
+  --color-slate-300: var(--q-n-300);
+  --color-slate-400: var(--q-n-400);
+  --color-slate-500: var(--q-n-500);
+  --color-slate-600: var(--q-n-600);
+  --color-slate-700: var(--q-n-700);
+  --color-slate-800: var(--q-n-800);
+  --color-slate-900: var(--q-n-900);
+  --color-slate-950: var(--q-n-950);
+
+  --color-gray-50: var(--q-n-50);
+  --color-gray-100: var(--q-n-100);
+  --color-gray-200: var(--q-n-200);
+  --color-gray-300: var(--q-n-300);
+  --color-gray-400: var(--q-n-400);
+  --color-gray-500: var(--q-n-500);
+  --color-gray-600: var(--q-n-600);
+  --color-gray-700: var(--q-n-700);
+  --color-gray-800: var(--q-n-800);
+  --color-gray-900: var(--q-n-900);
+  --color-gray-950: var(--q-n-950);
+
+  --color-neutral-50: var(--q-n-50);
+  --color-neutral-100: var(--q-n-100);
+  --color-neutral-200: var(--q-n-200);
+  --color-neutral-300: var(--q-n-300);
+  --color-neutral-400: var(--q-n-400);
+  --color-neutral-500: var(--q-n-500);
+  --color-neutral-600: var(--q-n-600);
+  --color-neutral-700: var(--q-n-700);
+  --color-neutral-800: var(--q-n-800);
+  --color-neutral-900: var(--q-n-900);
+  --color-neutral-950: var(--q-n-950);
+
+  /* App tiers → kit surfaces (canvas < pane < card < raised < hover < line). */
+  --color-ql-canvas: var(--q-canvas); /* code stage */
+  --color-ql-base: var(--q-canvas); /* main canvas */
+  --color-ql-low: var(--q-pane); /* panels, ribbons */
+  --color-ql-mid: var(--q-card); /* cards */
+  --color-ql-high: var(--q-hover); /* elevated cards, your messages */
+  --color-ql-highest: var(--q-line); /* chips, icon wells */
+  --color-ql-bright: var(--q-line-active); /* hover on elevated */
+  --color-ql-text: var(--q-fg);
+  --color-ql-muted: var(--q-fg-2);
+  --color-ql-subtle: var(--q-fg-3);
+  --color-ql-line: var(--q-line);
 
   --text-headline-xl: 48px;
   --text-headline-xl--line-height: 56px;
@@ -73,44 +127,13 @@ body {
 }
 
 body {
-  height: 100dvh;
-  width: 100vw;
-  overflow: hidden;
+  margin: 0;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-::selection {
-  background: #ffffff;
-  color: #000000;
-}
-
-/* Crisp white focus ring with 2px clearance (DESIGN.md › Active Focus Rings).
-   In the base layer so component utilities like `outline-none` can opt out. */
-@layer base {
-  :focus-visible {
-    outline: 1px solid #ffffff;
-    outline-offset: 2px;
-  }
-}
-
-/* Thin, quiet scrollbars */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: #353534 transparent;
-}
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #353534;
-  border-radius: 999px;
-}
+/* Focus ring, selection and scrollbars come from the kit (quantum-ui.css §3). */
 
 /* Mono technical annotation: JetBrains Mono, uppercase, relaxed tracking */
 @utility ql-kicker {
@@ -129,47 +152,47 @@ body {
   }
 }
 
-/* Range inputs: white thumb on a zinc track */
+/* Range inputs follow the foreground (monochrome) */
 input[type="range"] {
-  accent-color: #ffffff;
+  accent-color: var(--q-fg);
 }
 
-/* ===== Legacy surface classes, remapped to OLED tiers (no blur, no glow) ===== */
+/* ===== Legacy surface classes, remapped to kit tiers (no blur, no glow) ===== */
 .glass-panel,
 .glass-heavy {
-  background: #1c1b1b;
-  border: 1px solid #27272a;
+  background: var(--q-pane);
+  border: 1px solid var(--q-line);
   border-radius: 0.5rem;
 }
 
 .glass-ultra,
 .glass-card {
-  background: #201f1f;
-  border: 1px solid #27272a;
+  background: var(--q-card);
+  border: 1px solid var(--q-line);
   border-radius: 0.375rem;
 }
 
 .glass-card-subtle {
-  background: #1c1b1b;
-  border: 1px solid #27272a;
+  background: var(--q-pane);
+  border: 1px solid var(--q-line);
   border-radius: 0.25rem;
 }
 
 .glass-input {
-  background: #0e0e0e;
-  border: 1px solid #27272a;
+  background: var(--q-canvas);
+  border: 1px solid var(--q-line);
   border-radius: 0.375rem;
-  color: #ffffff;
+  color: var(--q-fg);
   outline: none;
   transition: border-color 0.15s ease;
 }
 
 .glass-input::placeholder {
-  color: #52525b;
+  color: var(--q-fg-4);
 }
 
 .glass-input:focus {
-  border-color: #ffffff;
+  border-color: var(--q-fg-2);
 }
 
 .liquid-hover,
@@ -212,17 +235,6 @@ input[type="range"] {
   height: 1em;
   margin-left: 2px;
   vertical-align: text-bottom;
-  background: #ffffff;
+  background: var(--q-fg);
   animation: caretBlink 1s step-end infinite;
-}
-
-/* === ACCESSIBILITY === */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
 }

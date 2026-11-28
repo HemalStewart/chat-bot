@@ -7,7 +7,7 @@ export const CitationList = ({ sources }: { sources: RagSource[] }) => {
   return (
     <div className="space-y-2">
       <p className="ql-kicker">Grounded with · {sources.length}</p>
-      <div className="grid gap-1.5 sm:grid-cols-2">
+      <div className="grid gap-1.5 grid-cols-1 @md:grid-cols-2">
         {sources.map((source, index) => (
           <div
             key={`${source.id}-${index}`}

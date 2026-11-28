@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Menu, Workflow } from "lucide-react";
-import { buildFocus, roadmapHighlights } from "@/features/ai-browser/constants";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { MessagesSquare, Plus } from "lucide-react";
+import { Icon, QuantumShell, type NavItem } from "@/quantum/ui";
+import { ProfileButton, useQuantumId } from "@/quantum/id";
+import { buildFocus } from "@/features/ai-browser/constants";
 import { ChatComposer } from "@/features/chat/components/ChatComposer";
-import { ChatSidebar } from "@/features/chat/components/ChatSidebar";
+import { AgentList, KnowledgeList, WorkstationConfig } from "@/features/chat/components/ChatSidebar";
 import { ChatTranscript } from "@/features/chat/components/ChatTranscript";
 import { LanguageToggle } from "@/features/chat/components/LanguageToggle";
+import { PastPaperPanel } from "@/features/papers/components/PastPaperPanel";
 import { useChatSession } from "@/features/chat/hooks/useChatSession";
 import { useContextStore } from "@/features/rag/store";
 import { tutorModePresets } from "@/features/tutor/presets";
@@ -75,7 +78,7 @@ const FeatureCarousel = () => {
                 <img
                   src={card.image}
                   alt={card.title}
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="absolute inset-0 h-full w-full object-cover grayscale"
                   onError={(e) => {
                     e.currentTarget.classList.add("hidden");
                   }}
@@ -89,6 +92,49 @@ const FeatureCarousel = () => {
     </div>
   );
 };
+
+/**
+ * Quantum Intelligence on the Quantum shell.
+ * The main canvas is always the tutor conversation (the product itself). The rail switches what the
+ * sections column shows beside it (agents, knowledge, past papers, workstation settings); each rail
+ * item has a URL (`/?tab=…`) so views can be linked and the Quantum ID round trip returns to it.
+ * The kit assistant on the right is a separate "Help" panel that explains how to use the tool.
+ */
+type Tab = "chat" | "knowledge" | "papers" | "settings";
+
+const NAV: (NavItem & { id: Tab; href: string; title: string })[] = [
+  { id: "chat", label: "Chat", title: "Agents", icon: "message", href: "/" },
+  { id: "knowledge", label: "Docs", title: "Knowledge", icon: "book-open", href: "/?tab=knowledge" },
+  { id: "papers", label: "Papers", title: "Past papers", icon: "file-text", href: "/?tab=papers" },
+  // id "settings" pins to the bottom of the rail.
+  { id: "settings", label: "Settings", title: "Workstation settings", icon: "settings", href: "/?tab=settings" },
+];
+
+const isTab = (v: string | null): v is Tab => !!v && NAV.some((n) => n.id === v);
+const tabFromUrl = (): Tab => {
+  const t = new URLSearchParams(window.location.search).get("tab");
+  return isTab(t) ? t : "chat";
+};
+// The tab lives in the URL: subscribe to back/forward and to our own pushState navigations.
+const TAB_EVENT = "intelligence:tab";
+const subscribeTab = (onChange: () => void) => {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(TAB_EVENT, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(TAB_EVENT, onChange);
+  };
+};
+
+/** Starter questions for the Help panel, per rail item: how to use the tool, not physics. */
+const HELP_SUGGESTIONS: Record<Tab, string[]> = {
+  chat: ["How do I switch agents?", "How do I ground answers in a PDF?", "Help panel vs tutor chat?"],
+  knowledge: ["How does Knowledge grounding work?", "Focused vs All docs?", "How do I remove a document?"],
+  papers: ["How do I send a question to the chat?", "Where is the marking scheme?", "How do I find a paper by year?"],
+  settings: ["What do system instructions do?", "What does Creativity change?", "How do I get answers in Sinhala?"],
+};
+
+const MAX_CONTEXT = 1500;
 
 export const AiBrowserAgentApp = () => {
   const {
@@ -116,64 +162,60 @@ export const AiBrowserAgentApp = () => {
     setResponseLanguage,
   } = useChatSession();
   const contextStore = useContextStore();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { signIn } = useQuantumId();
+  const tab = useSyncExternalStore(subscribeTab, tabFromUrl, () => "chat" as Tab);
 
-  useEffect(() => {
-    if (!sidebarOpen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSidebarOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sidebarOpen]);
+  const navigate = useCallback((id: string) => {
+    const item = NAV.find((n) => n.id === id);
+    if (!item) return;
+    if (window.location.pathname + window.location.search !== item.href) {
+      window.history.pushState(null, "", item.href);
+      window.dispatchEvent(new Event(TAB_EVENT));
+    }
+  }, []);
 
   const agentTitle = selectedTutorMode?.title ?? "General Tutor";
+  const current = NAV.find((n) => n.id === tab) ?? NAV[0];
+  const breadcrumb = tab === "chat" ? ["Chat", agentTitle] : [current.title];
 
-  return (
-    <div className="flex h-dvh w-full overflow-hidden bg-ql-base text-ql-text">
-      {/* Mobile scrim */}
-      {sidebarOpen && (
-        <button
-          type="button"
-          aria-label="Close sidebar"
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-black/80 lg:hidden"
-        />
-      )}
+  // What the Help panel sees: the current panel, the active agent and a short view of the conversation.
+  const getContext = useCallback(() => {
+    const lastUser = [...messages].reverse().find((m) => m.role === "user");
+    const lines = [
+      `Quantum Intelligence. Side panel open: ${current.title}. The main canvas is the tutor chat.`,
+      `Active agent: ${agentTitle}. Response language: ${responseLanguage}.`,
+      `Knowledge grounding: ${useRag ? `on (${ragScope === "focused" ? "focused document" : "all documents"})` : "off"}; ${contextStore.docs.length} document(s)${
+        contextStore.docs.length ? `: ${contextStore.docs.slice(0, 5).map((d) => d.title).join("; ")}` : ""
+      }.`,
+      `Tutor chat: ${messages.length} message(s).`,
+      lastUser ? `Last question in the tutor chat: "${lastUser.content.slice(0, 300)}"` : "",
+      error ? `Tutor chat error shown: ${error}` : "",
+    ];
+    return lines.filter(Boolean).join("\n").slice(0, MAX_CONTEXT);
+  }, [messages, current.title, agentTitle, responseLanguage, useRag, ragScope, contextStore.docs, error]);
 
-      <div
-        className={`fixed inset-y-0 left-0 z-40 w-[86vw] max-w-[300px] transition-transform duration-200 lg:static lg:z-auto lg:w-[300px] lg:max-w-none lg:shrink-0 lg:translate-x-0 ${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-      >
-        <ChatSidebar
-          systemPrompt={systemPrompt}
-          onSystemPromptChange={updateSystemPrompt}
-          temperature={temperature}
-          onTemperatureChange={setTemperature}
-          onClearSession={() => {
-            clearSession();
-            setSidebarOpen(false);
-          }}
-          tutorModes={tutorModePresets}
-          selectedTutorMode={selectedTutorMode}
-          onTutorModeSelect={(mode: TutorModePreset) => {
-            applyTutorMode(mode);
-            setSidebarOpen(false);
-          }}
-          buildFocus={buildFocus}
-          roadmapHighlights={roadmapHighlights}
-          // Simplified Props
-          responseLanguage={responseLanguage}
-          onResponseLanguageChange={setResponseLanguage}
-          docs={contextStore.docs}
-          onRemoveDoc={contextStore.removeDoc}
-          onClearDocs={contextStore.clearDocs}
-          onPastPaperSelect={async (prompt, context) => {
+  const newSession = (
+    <button
+      type="button"
+      onClick={clearSession}
+      className="q-btn q-btn--secondary q-btn--sm"
+      title="Start a new tutor session"
+    >
+      <Icon name="plus" size={14} />
+      New session
+    </button>
+  );
+
+  const sections =
+    tab === "knowledge" ? (
+      <KnowledgeList docs={contextStore.docs} onRemoveDoc={contextStore.removeDoc} onClearDocs={contextStore.clearDocs} />
+    ) : tab === "papers" ? (
+      <div className="p-3">
+        <PastPaperPanel
+          onSendToChat={async (prompt, context) => {
             setDraft(prompt);
             setUseRag(true);
             setRagScope("focused");
-            setSidebarOpen(false);
             if (context) {
               const doc = await contextStore.addDoc(context.title, context.content);
               if (doc?.id) {
@@ -181,42 +223,72 @@ export const AiBrowserAgentApp = () => {
               }
             }
           }}
-          onClose={sidebarOpen ? () => setSidebarOpen(false) : undefined}
         />
       </div>
+    ) : tab === "settings" ? (
+      <WorkstationConfig
+        systemPrompt={systemPrompt}
+        onSystemPromptChange={updateSystemPrompt}
+        temperature={temperature}
+        onTemperatureChange={setTemperature}
+        responseLanguage={responseLanguage}
+        onResponseLanguageChange={setResponseLanguage}
+        buildFocus={buildFocus}
+      />
+    ) : (
+      <AgentList
+        tutorModes={tutorModePresets}
+        selectedTutorMode={selectedTutorMode}
+        onTutorModeSelect={(mode: TutorModePreset) => applyTutorMode(mode)}
+      />
+    );
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        {/* Workspace header */}
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-zinc-800 px-3 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open sidebar"
-            className="flex h-9 w-9 items-center justify-center rounded text-zinc-400 transition-colors hover:bg-ql-mid hover:text-white lg:hidden"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-          <div className="flex min-w-0 items-center gap-2 font-mono text-label-md uppercase tracking-[0.1em]">
-            <Workflow className="hidden h-4 w-4 shrink-0 text-zinc-500 sm:block" />
-            <span className="hidden text-ql-subtle sm:inline">Workspace</span>
-            <span className="hidden text-zinc-700 sm:inline">/</span>
-            <span className="truncate text-white">{agentTitle}</span>
+  return (
+    <QuantumShell
+      tool="intelligence"
+      nav={NAV}
+      activeNav={tab}
+      onNavigate={navigate}
+      sections={sections}
+      sectionsTitle={current.title}
+      sectionsActions={tab === "chat" ? newSession : undefined}
+      breadcrumb={breadcrumb}
+      assistant={{ title: "Help", getContext, suggestions: HELP_SUGGESTIONS[tab], onSignIn: signIn }}
+      profile={<ProfileButton />}
+    >
+      {/* Container-query root: layouts inside use @md/@xl (canvas width), not viewport breakpoints. */}
+      <div className="@container flex min-h-0 flex-1 flex-col bg-ql-base text-ql-text">
+        {/* Tutor chat toolbar: names the conversation so it never reads as the Help panel. */}
+        <div className="flex h-11 shrink-0 items-center gap-3 border-b border-zinc-800 px-3 @md:px-6">
+          <MessagesSquare className="h-4 w-4 shrink-0 text-ql-subtle" />
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="shrink-0 text-body-md font-medium text-ql-text">Tutor chat</span>
+            <span className="truncate font-mono text-label-md uppercase tracking-[0.1em] text-ql-subtle">{agentTitle}</span>
           </div>
-          <span className="hidden h-4 w-px bg-zinc-800 xl:block" />
-          <span className="hidden truncate font-mono text-label-md uppercase tracking-[0.1em] text-ql-subtle xl:inline">
-            AI Agent Browser · Sri Lankan A/L Physics
-          </span>
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            <span className="ql-kicker hidden md:inline">Response</span>
-            <LanguageToggle value={responseLanguage} onChange={setResponseLanguage} />
-          </div>
-        </header>
-
-        <div className="shrink-0 border-b border-zinc-800 px-3 py-3 sm:px-6">
-          <div className="mx-auto w-full max-w-4xl">
-            <FeatureCarousel />
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <span className="ql-kicker hidden @xl:inline">Response</span>
+            <div className="hidden @md:block">
+              <LanguageToggle value={responseLanguage} onChange={setResponseLanguage} />
+            </div>
+            <button
+              type="button"
+              onClick={clearSession}
+              aria-label="New session"
+              title="New session"
+              className="flex h-8 w-8 items-center justify-center rounded text-ql-muted transition-colors hover:bg-ql-mid hover:text-ql-text"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
           </div>
         </div>
+
+        {messages.length === 0 ? (
+          <div className="shrink-0 border-b border-zinc-800 px-3 py-3 @md:px-6">
+            <div className="mx-auto w-full max-w-4xl">
+              <FeatureCarousel />
+            </div>
+          </div>
+        ) : null}
 
         <ChatTranscript
           messages={messages}
@@ -246,7 +318,7 @@ export const AiBrowserAgentApp = () => {
           onRagScopeChange={setRagScope}
           docCount={contextStore.docs.length}
         />
-      </main>
-    </div>
+      </div>
+    </QuantumShell>
   );
 };

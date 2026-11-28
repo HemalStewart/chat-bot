@@ -45,7 +45,7 @@ const ChatMessageBubble = memo(
           <span className="font-mono text-label-md text-ql-muted">{agentLabel}</span>
           {isStreaming && <span className="ql-kicker">· Synthesizing</span>}
         </div>
-        <div className="rounded-lg border border-zinc-800 bg-ql-low px-4 py-4 sm:px-6 sm:py-5">
+        <div className="rounded-lg border border-zinc-800 bg-ql-low px-4 py-4 @md:px-6 @md:py-5">
           {showMarkdown ? (
             <MarkdownMessage content={message.content} />
           ) : (
@@ -134,7 +134,7 @@ export const ChatTranscript = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Status ribbon */}
-      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-zinc-800 bg-ql-low px-4 sm:px-6">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-b border-zinc-800 bg-ql-low px-4 @md:px-6">
         <div className="flex min-w-0 items-center gap-4">
           <span className="flex items-center gap-2 font-mono text-label-md uppercase tracking-[0.1em] text-white">
             <span className={`h-1.5 w-1.5 rounded-full bg-white ${isLoading ? "animate-pulse" : ""}`} />
@@ -154,7 +154,7 @@ export const ChatTranscript = ({
       </div>
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 sm:px-6">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 @md:px-6">
           {!hasMessages && (
             <div className="flex flex-col gap-8 py-6">
               <div>
@@ -165,7 +165,7 @@ export const ChatTranscript = ({
                   anything about A/L Physics.
                 </p>
               </div>
-              <div className="grid gap-px overflow-hidden rounded-lg border border-zinc-800 bg-zinc-800 sm:grid-cols-2">
+              <div className="grid gap-px overflow-hidden rounded-lg border border-zinc-800 bg-zinc-800 grid-cols-1 @md:grid-cols-2">
                 {capabilities.map(({ icon: Icon, tag, title, body }) => (
                   <div key={title} className="flex gap-4 bg-ql-base p-5">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-zinc-800 bg-ql-mid">

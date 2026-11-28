@@ -93,7 +93,7 @@ export const ChatComposer = memo(
     const showRagChips = typeof useRag === "boolean" && !!onUseRagChange;
 
     return (
-      <div className="shrink-0 border-t border-zinc-800 bg-ql-base px-3 pb-3 pt-3 sm:px-6">
+      <div className="shrink-0 border-t border-zinc-800 bg-ql-base px-3 pb-3 pt-3 @md:px-6">
         <form className="mx-auto w-full max-w-4xl" onSubmit={handleSubmit}>
           <input
             type="file"
@@ -119,7 +119,7 @@ export const ChatComposer = memo(
             </button>
 
             {showRagChips && (
-              <div className="hidden items-center gap-1.5 self-center md:flex">
+              <div className="hidden items-center gap-1.5 self-center @xl:flex">
                 <button
                   type="button"
                   onClick={() => onUseRagChange?.(!useRag)}
@@ -186,7 +186,7 @@ export const ChatComposer = memo(
               )}
             </button>
           </div>
-          <div className="mt-2 hidden items-center justify-center gap-3 font-mono text-label-sm uppercase tracking-[0.12em] text-zinc-600 sm:flex">
+          <div className="mt-2 hidden items-center justify-center gap-3 font-mono text-label-sm uppercase tracking-[0.12em] text-zinc-600 @md:flex">
             <span>PDF · OCR enabled</span>
             <span aria-hidden>•</span>
             <span>
